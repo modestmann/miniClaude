@@ -430,6 +430,9 @@ class KamaTuiApp(App[None]):
         content = event.value.strip()
         if not content:
             return
+        if content == "/exit":
+            await self.action_quit()
+            return
         if self._client is None or self._session_id is None or self._busy:
             self._append(Static("[yellow]agent busy or disconnected[/yellow]", classes="log-line"))
             return

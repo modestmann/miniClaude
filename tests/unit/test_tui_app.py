@@ -194,6 +194,35 @@ async def test_input_submit_appends_user_turn_and_disables_prompt() -> None:
     assert appended[0].content == "[bold]>[/bold] hello"
 
 
+# 功能：验证输入 /exit 时直接执行退出流程，不将其作为聊天消息发送
+# 设计：替换 action_quit 记录调用；不配置 client/session，证明退出命令优先处理
+async def test_input_exit_invokes_quit_without_sending_message() -> None:
+    class _FakeArea:
+        def __init__(self) -> None:
+            self.text = "/exit"
+
+    class _FakeEvent:
+        def __init__(self, area: _FakeArea) -> None:
+            self.value = area.text
+            self.text_area = area
+
+    app = KamaTuiApp("127.0.0.1", 9999)
+    quit_calls = 0
+
+    async def _fake_quit() -> None:
+        nonlocal quit_calls
+        quit_calls += 1
+
+    app.action_quit = _fake_quit  # type: ignore[method-assign]
+
+    area = _FakeArea()
+    event = _FakeEvent(area)
+    await app.on_chat_text_area_submitted(event)  # type: ignore[arg-type]
+
+    assert quit_calls == 1
+    assert not app._busy  # type: ignore[attr-defined]
+
+
 # 功能：验证未知事件类型不抛异常也不追加任何 widget
 # 设计：发送 type 为 unknown 的事件，断言 appended 为空
 def test_unknown_event_silently_ignored() -> None:
